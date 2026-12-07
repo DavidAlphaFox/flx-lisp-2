@@ -99,7 +99,7 @@ FLX is published on Maven Central. Add the dependency to your module's `build.gr
 
 ```kotlin
 dependencies {
-    implementation("org.fuusio.flx:flx:2.0.3")
+    implementation("org.fuusio.flx:flx:2.0.4")
 }
 ```
 
