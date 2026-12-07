@@ -152,6 +152,40 @@ own `PrintStream` to capture output. The demo app's
 [`LocalFlxRuntime`](app/src/main/java/org/fuusio/flx/app/feature/repl/data/LocalFlxRuntime.kt)
 is a complete example.
 
+### Cancel a running script and recover
+
+To stop a long-running or runaway script, call `vm.stop()` from another thread (for example, on a
+timeout or when the user taps Cancel). Loops (`while`, `loop`/`recur`, `for`, `forEach`, `repeat`),
+tail-recursive functions, and top-level forms check `vm.canContinue()` and unwind cleanly.
+
+After stopping, call `vm.start()` to reuse the same `FlxVM` and REPL session without recreating the
+interpreter — definitions already made in `sessionCtx` remain intact:
+
+```kotlin
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+val scheduler = Executors.newSingleThreadScheduledExecutor()
+val timeout = scheduler.schedule({ vm.stop() }, 1, TimeUnit.SECONDS)
+try {
+    vm.evalWithLargeStack("(loop [i 0] (recur (+ i 1)))")
+} finally {
+    timeout.cancel(false)
+    scheduler.shutdown()
+}
+
+if (vm.isStopped()) {
+    // Restart the same VM to keep session definitions without recreating the interpreter.
+    vm.start()
+}
+
+val recovered = vm.evalWithLargeStack("(+ 1 2)")
+println(recovered.toLiteral())  // 3
+```
+
+See [`FlxVMCancellationTest`](flx/src/test/java/org/fuusio/flx/core/vm/FlxVMCancellationTest.kt)
+for unit tests covering cancellation and recovery.
+
 ## Building
 
 Requirements:

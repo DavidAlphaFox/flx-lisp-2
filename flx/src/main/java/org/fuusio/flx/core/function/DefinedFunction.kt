@@ -70,6 +70,7 @@ class DefinedFunction(
             // A tail (recur ...) runs the body again with new arguments; a fresh frame is made only
             // when a closure or local binding from this pass needs to keep its own scope.
             if (result !is RecurValues) return result
+            if (functionCtx.vm?.canContinue() == false) return Null
             values = result.values
             if (!functionCtx.canReuseForRecur()) {
                 functionCtx = definingCtx?.createFrame(ctx) ?: ctx.create()

@@ -88,43 +88,68 @@ open class FlxVM(val ctx: Ctx) {
     }
 
     fun start(): ExecutionState {
-        if (executionState == ExecutionState.IDLE) {
-            executionState = ExecutionState.STARTED
-            observers.forEach { observer -> observer.onStarted(this) }
+        val started = synchronized(pauseLock) {
+            if (executionState == ExecutionState.IDLE || executionState == ExecutionState.STOPPED) {
+                executionState = ExecutionState.STARTED
+                true
+            } else {
+                false
+            }
+        }
+        if (started) {
+            val snapshot = synchronized(observers) { observers.toList() }
+            snapshot.forEach { observer -> observer.onStarted(this) }
         }
         return executionState
     }
 
     fun pause(): ExecutionState {
-        if (executionState == ExecutionState.STARTED) {
-            executionState = ExecutionState.PAUSED
-
-            synchronized(observers) {
-                observers.forEach { observer -> observer.onPaused(this) }
+        val paused = synchronized(pauseLock) {
+            if (executionState == ExecutionState.STARTED) {
+                executionState = ExecutionState.PAUSED
+                true
+            } else {
+                false
             }
+        }
+        if (paused) {
+            val snapshot = synchronized(observers) { observers.toList() }
+            snapshot.forEach { observer -> observer.onPaused(this) }
         }
         return executionState
     }
 
     fun resume(): ExecutionState {
-        if (executionState == ExecutionState.PAUSED) {
-            synchronized(pauseLock) {
+        val resumed = synchronized(pauseLock) {
+            if (executionState == ExecutionState.PAUSED) {
                 executionState = ExecutionState.STARTED
                 pauseLock.notifyAll()
+                true
+            } else {
+                false
             }
-            observers.forEach { observer -> observer.onResumed(this) }
+        }
+        if (resumed) {
+            val snapshot = synchronized(observers) { observers.toList() }
+            snapshot.forEach { observer -> observer.onResumed(this) }
         }
         return executionState
     }
 
     fun stop(): ExecutionState {
-        if (executionState == ExecutionState.STARTED ||
-            executionState == ExecutionState.PAUSED) {
-            synchronized(pauseLock) {
+        val stopped = synchronized(pauseLock) {
+            if (executionState == ExecutionState.STARTED ||
+                executionState == ExecutionState.PAUSED) {
                 executionState = ExecutionState.STOPPED
                 pauseLock.notifyAll()
+                true
+            } else {
+                false
             }
-            observers.forEach { observer -> observer.onStopped(this) }
+        }
+        if (stopped) {
+            val snapshot = synchronized(observers) { observers.toList() }
+            snapshot.forEach { observer -> observer.onStopped(this) }
         }
         return executionState
     }
@@ -133,7 +158,7 @@ open class FlxVM(val ctx: Ctx) {
 
     fun canResume() = executionState == ExecutionState.PAUSED
 
-    fun canStart() = executionState == ExecutionState.IDLE
+    fun canStart() = executionState == ExecutionState.IDLE || executionState == ExecutionState.STOPPED
 
     fun canStop() = executionState == ExecutionState.STARTED || executionState == ExecutionState.PAUSED
 

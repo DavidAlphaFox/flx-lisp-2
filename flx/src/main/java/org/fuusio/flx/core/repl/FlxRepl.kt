@@ -38,7 +38,10 @@ class FlxRepl(val ctx: Ctx = Flx.ctx) {
         val forms = parse(string, parseObserver)
         var value: Any = Null
 
-        forms.forEach { form -> value = evalTopLevel(form) }
+        for (form in forms) {
+            if (ctx.vm?.canContinue() == false) break
+            value = evalTopLevel(form)
+        }
         return value
     }
 
@@ -54,7 +57,10 @@ class FlxRepl(val ctx: Ctx = Flx.ctx) {
         var value: Any = Null
 
         try {
-            forms.forEach { form -> value = evalTopLevel(form) }
+            for (form in forms) {
+                if (ctx.vm?.canContinue() == false) break
+                value = evalTopLevel(form)
+            }
         } catch (exception: FlxException) {
             // exception.printStackTrace()
             ctx.onException(exception)
