@@ -28,6 +28,7 @@ vanniktechMavenPublish = "0.37.0"
 
 # SDK and toolchain configuration (accessed via type-safe accessors in build scripts)
 compileSdk = "37"
+compileSdkMinor = "2"
 javaCompatibility = "21"
 kotlinJvmTarget = "21"
 minSdk = "29"
